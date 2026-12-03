@@ -176,6 +176,10 @@ func TestNewOfficialModelsBuiltinBilling(t *testing.T) {
 		{"terra 12h cache writes", "gpt-6.1-terra", "gpt-6.1-terra-none", dto.Usage{PromptTokens: 12000, PromptTokensDetails: dto.InputTokenDetails{CachedTokens: 4000, CacheWriteTokens: 7000, CacheWriteTokensDetails: &dto.CacheWriteTokenDetails{TTL30mTokens: 3000, TTL12hTokens: 4000}}}, false, 7475},
 		{"terra context boundary", "gpt-6.1-terra", "gpt-6.1-terra-high", dto.Usage{PromptTokens: 272000, CompletionTokens: 1000}, false, 138500},
 		{"terra long context", "gpt-6.1-terra", "gpt-6.1-terra-high", dto.Usage{PromptTokens: 272001, CompletionTokens: 1000}, false, 275751},
+		{"GLM 5.4 base input", "glm-5.4", "glm-5.4", dto.Usage{PromptTokens: 1000}, false, 700},
+		{"GLM 5.4 low with cached input", "glm-5.4", "glm-5.4-low", dto.Usage{PromptTokens: 1000, PromptTokensDetails: dto.InputTokenDetails{CachedTokens: 200}}, false, 586},
+		{"GLM 5.4 high output", "glm-5.4", "glm-5.4-high", dto.Usage{CompletionTokens: 1000}, false, 2200},
+		{"GLM 5.4 max long context", "glm-5.4", "glm-5.4-max", dto.Usage{PromptTokens: 900000, CompletionTokens: 1000, PromptTokensDetails: dto.InputTokenDetails{CachedTokens: 200000}}, false, 518200},
 		{"opus cache rates", "claude-opus-5-5", "claude-opus-5-5-max", dto.Usage{PromptTokens: 1000, CompletionTokens: 100, UsageSemantic: "anthropic", PromptTokensDetails: dto.InputTokenDetails{CachedTokens: 200}, ClaudeCacheCreation5mTokens: 100, ClaudeCacheCreation1hTokens: 50}, true, 3470},
 		{"opus long context standard rates", "claude-opus-5-5", "claude-opus-5-5-high", dto.Usage{PromptTokens: 300000, CompletionTokens: 1000, UsageSemantic: "anthropic"}, true, 610000},
 		{"sonnet 5.5 cache rates", "claude-sonnet-5-5", "claude-sonnet-5-5-high", dto.Usage{PromptTokens: 1000, CompletionTokens: 100, UsageSemantic: "anthropic", PromptTokensDetails: dto.InputTokenDetails{CachedTokens: 200}, ClaudeCacheCreation5mTokens: 100, ClaudeCacheCreation1hTokens: 50}, true, 1735},
@@ -207,9 +211,12 @@ func TestNewOfficialModelsBuiltinBilling(t *testing.T) {
 	defaultRatios, err := common.Marshal(ratio_setting.GetDefaultModelRatioMap())
 	require.NoError(t, err)
 	require.NoError(t, ratio_setting.UpdateModelRatioByJSONString(string(defaultRatios)))
-	for _, alias := range []string{"gpt-6.2-astra", "gpt-6.2-sol", "claude-sonnet-5", "claude-sonnet-5-high", "claude-fable-5", "claude-fable-5-max", "claude-mythos-5", "claude-mythos-5-1"} {
+	for _, alias := range []string{"gpt-6.2-astra", "gpt-6.2-sol", "claude-sonnet-5", "claude-sonnet-5-high", "claude-fable-5", "claude-fable-5-max", "claude-mythos-5", "claude-mythos-5-1", "glm-5.4", "glm-5.4-max"} {
 		assert.Equal(t, billing_setting.BillingModeTieredExpr, billing_setting.GetBillingMode(alias), alias)
 	}
+	require.NoError(t, ratio_setting.UpdateModelRatioByJSONString(`{"glm-5.4-high":0}`))
+	assert.Equal(t, billing_setting.BillingModeRatio, billing_setting.GetBillingMode("glm-5.4-high"))
+	assert.Equal(t, billing_setting.BillingModeTieredExpr, billing_setting.GetBillingMode("glm-5.4-low"))
 }
 
 func TestQwen4MaxBuiltinBilling(t *testing.T) {

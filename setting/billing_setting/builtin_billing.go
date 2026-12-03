@@ -84,6 +84,8 @@ var builtinBillingExpr = map[string]string{
 	// https://www.alibabacloud.com/help/en/model-studio/model-pricing
 	// Singapore International rates, including 5m and 1h cache writes.
 	"qwen4-max": `tier("standard", p * 1.5 + c * 4.5 + cr * 0.075 + cc * 1.875 + cc1h * 3)`,
+	// https://docs.z.ai/guides/overview/pricing
+	"glm-5.4": `tier("standard", p * 1.4 + c * 4.4 + cr * 0.26)`,
 	// https://api-docs.deepseek.com/quick_start/pricing (2026-10-17). Off-peak
 	// is half the peak price. deepseek-v4-flash and deepseek-v4-flash-vision-exp
 	// run on V4.1 Flash and bill at the Flash price. Images bill as input

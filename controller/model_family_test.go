@@ -120,6 +120,8 @@ func TestReasoningFamilySelectorsAndMetadata(t *testing.T) {
 	require.NoError(t, db.Create(&model.User{Id: 1814, Username: "family-user", Group: "default", Status: common.UserStatusEnabled}).Error)
 	require.NoError(t, db.Create(&model.Channel{Id: 814, Type: constant.ChannelTypeOpenAI, Status: common.ChannelStatusEnabled, Key: "fixture"}).Error)
 	require.NoError(t, db.Create(&model.Ability{Group: "default", Model: "gpt-6-astra", ChannelId: 814, Enabled: true}).Error)
+	require.NoError(t, db.Create(&model.Ability{Group: "default", Model: "glm-5.4", ChannelId: 814, Enabled: true}).Error)
+	require.NoError(t, db.Create(&model.Ability{Group: "default", Model: "z-ai/glm-5.4", ChannelId: 814, Enabled: true}).Error)
 	model.InvalidatePricingCache()
 	model.GetPricing()
 	t.Cleanup(model.InvalidatePricingCache)
@@ -129,7 +131,17 @@ func TestReasoningFamilySelectorsAndMetadata(t *testing.T) {
 	ctx.Request = httptest.NewRequest(http.MethodGet, "/api/user/models?group=default", nil)
 	ctx.Set("id", 1814)
 	GetUserModels(ctx)
-	assert.Contains(t, decodeUserModelsResponse(t, recorder), "gpt-6-astra-pro-max")
+	userModels := decodeUserModelsResponse(t, recorder)
+	glmModels := []string{"glm-5.4", "glm-5.4-low", "glm-5.4-high", "glm-5.4-max"}
+	assert.Contains(t, userModels, "gpt-6-astra-pro-max")
+	assert.Subset(t, userModels, glmModels)
+	assert.Contains(t, userModels, "z-ai/glm-5.4")
+	for _, effort := range []string{"none", "minimal", "medium", "xhigh"} {
+		assert.NotContains(t, userModels, "glm-5.4-"+effort)
+	}
+	for _, effort := range []string{"low", "high", "max"} {
+		assert.NotContains(t, userModels, "z-ai/glm-5.4-"+effort)
+	}
 
 	recorder = httptest.NewRecorder()
 	ctx, _ = gin.CreateTestContext(recorder)
@@ -140,6 +152,7 @@ func TestReasoningFamilySelectorsAndMetadata(t *testing.T) {
 	require.NoError(t, common.Unmarshal(recorder.Body.Bytes(), &dashboard))
 	assert.Contains(t, dashboard.Data[constant.ChannelTypeOpenAI], "gpt-5.6-sol-pro-max")
 	assert.Contains(t, dashboard.Data[constant.ChannelTypeOpenAI], "gpt-6-astra-high")
+	assert.Subset(t, dashboard.Data[constant.ChannelTypeZhipu_v4], glmModels)
 
 	recorder = httptest.NewRecorder()
 	ctx, _ = gin.CreateTestContext(recorder)
@@ -169,7 +182,7 @@ func TestExpandedVariantsRouteBackToRegisteredBase(t *testing.T) {
 		"claude-fable-5", "claude-fable-5-1", "claude-opus-5", "claude-opus-5-5", "claude-sonnet-5", "claude-sonnet-5-5", "claude-haiku-5-5", "claude-mythos-5", "claude-mythos-5-1",
 		"gemini-3.1-flash-lite", "gemini-3.5-flash", "gemini-3.7-flash",
 		"gemini-3.8-flash", "gemini-3.1-pro-preview",
-		"glm-5.3", "glm-5.3-flash", "glm-5.3-flashx",
+		"glm-5.3", "glm-5.3-flash", "glm-5.3-flashx", "glm-5.4",
 		"deepseek-flash", "deepseek-v4-pro", "kimi-k3", "grok-4.6", "grok-4.7", "grok-4.9", "x-ai/grok-4.7",
 	} {
 		t.Run(base, func(t *testing.T) {

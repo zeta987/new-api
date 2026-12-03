@@ -45,10 +45,11 @@ var effortSuffixVocabulary = map[string][]string{
 	"gemini-4-hydrogen":      geminiXHighEffortLevels,
 	"gemini-4-neon":          geminiXHighEffortLevels,
 
-	// GLM publishes the 5.3 line only; 5.2 is deliberately absent.
+	// GLM publishes the 5.3 line and 5.4; 5.2 is deliberately absent.
 	"glm-5.3":        glmEffortLevels,
 	"glm-5.3-flash":  glmEffortLevels,
 	"glm-5.3-flashx": glmEffortLevels,
+	"glm-5.4":        glmEffortLevels,
 
 	"deepseek-flash":  toggleEffortLevels,
 	"deepseek-v4-pro": toggleEffortLevels,
@@ -60,12 +61,15 @@ var effortSuffixVocabulary = map[string][]string{
 
 // EffortSuffixModelNames returns the base model followed by each published
 // effort variant, or nil when the name is not a known base. A namespace prefix
-// such as "vendor/" is carried onto every returned name except Kimi K3.1,
-// whose namespaced IDs stay opaque to match its suffix parser.
+// such as "vendor/" is carried onto every returned name except for GLM-5.4
+// and Kimi K3.1, whose effort suffix parsers require unprefixed IDs.
 func EffortSuffixModelNames(base string) []string {
 	modelName := lastModelPathSegment(base)
-	if base != modelName && (modelName == "kimi-k3.1-pro" || modelName == "kimi-k3.1-pro-highspeed") {
-		return nil
+	if base != modelName {
+		switch modelName {
+		case "glm-5.4", "kimi-k3.1-pro", "kimi-k3.1-pro-highspeed":
+			return nil
+		}
 	}
 	levels, known := effortSuffixVocabulary[modelName]
 	if IsStandardClaudeFiveModel(modelName) {
