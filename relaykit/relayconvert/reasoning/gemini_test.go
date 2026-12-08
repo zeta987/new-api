@@ -8,6 +8,28 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+func TestGeminiNanoBanana3ThinkingLevels(t *testing.T) {
+	const model = "gemini-nano-banana-3"
+	assert.Equal(t, EffortMedium, ResolveGeminiDefault(model, Intent{}).Effort)
+	for _, tc := range []struct {
+		effort Effort
+		level  string
+	}{
+		{EffortMinimal, "minimal"},
+		{EffortLow, "minimal"},
+		{EffortMedium, "medium"},
+		{EffortHigh, "high"},
+	} {
+		t.Run(string(tc.effort), func(t *testing.T) {
+			rendered, err := RenderGemini(model, Intent{Effort: tc.effort}, nil, 0)
+			require.NoError(t, err)
+			require.NotNil(t, rendered.Config)
+			assert.Equal(t, tc.level, rendered.Config.ThinkingLevel)
+			assert.Nil(t, rendered.Config.ThinkingBudget)
+		})
+	}
+}
+
 func TestGemini4ThinkingLevels(t *testing.T) {
 	for _, tc := range []struct {
 		family        string

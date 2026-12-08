@@ -56,7 +56,7 @@ func geminiCapabilitiesFor(model string) geminiCapabilities {
 		return geminiCapabilities{kind: geminiThinkingBudget, supportsDisable: true, minBudget: 512, maxBudget: 24576}
 	case strings.HasPrefix(model, "gemini-2.5-"):
 		return geminiCapabilities{kind: geminiThinkingBudget, supportsDisable: true, maxBudget: 24576}
-	case strings.HasPrefix(model, "gemini-3"), strings.HasPrefix(model, "gemini-4-argon"),
+	case model == "gemini-nano-banana-3", strings.HasPrefix(model, "gemini-3"), strings.HasPrefix(model, "gemini-4-argon"),
 		strings.HasPrefix(model, "gemini-4-carbon"), strings.HasPrefix(model, "gemini-4-hydrogen"),
 		strings.HasPrefix(model, "gemini-4-neon"):
 		return geminiCapabilities{kind: geminiThinkingLevel}
@@ -221,7 +221,7 @@ func geminiDefaultEffort(model string) Effort {
 	case strings.HasPrefix(model, "gemini-4-argon-cyber-permissive"),
 		strings.HasPrefix(model, "gemini-4-hydrogen"), strings.HasPrefix(model, "gemini-4-neon"):
 		return EffortHigh
-	case strings.HasPrefix(model, "gemini-4-argon"), strings.HasPrefix(model, "gemini-4-carbon"),
+	case model == "gemini-nano-banana-3", strings.HasPrefix(model, "gemini-4-argon"), strings.HasPrefix(model, "gemini-4-carbon"),
 		strings.HasPrefix(model, "gemini-3.8-flash"):
 		return EffortMedium
 	case model == "gemini-flash-latest",
@@ -506,6 +506,11 @@ func gemini25BudgetForEffort(effort Effort, maxBudget int) int {
 func geminiLevelForEffort(model string, effort Effort) (string, error) {
 	model = strings.ToLower(model)
 	switch {
+	case model == "gemini-nano-banana-3":
+		// https://aistudio.google.com/docs/thinking#thinking-levels
+		if effort == EffortLow {
+			return string(EffortMinimal), nil
+		}
 	case strings.HasPrefix(model, "gemini-4-hydrogen"), strings.HasPrefix(model, "gemini-4-neon"):
 		// https://aistudio.google.com/docs/thinking: low, medium, high, xhigh.
 		switch effort {

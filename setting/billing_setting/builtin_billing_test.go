@@ -9,6 +9,7 @@ import (
 	"github.com/QuantumNous/new-api/model"
 	"github.com/QuantumNous/new-api/pkg/billingexpr"
 	"github.com/QuantumNous/new-api/relaykit/dto"
+	"github.com/QuantumNous/new-api/relaykit/relayconvert"
 	"github.com/QuantumNous/new-api/service"
 	"github.com/QuantumNous/new-api/setting/billing_setting"
 	"github.com/QuantumNous/new-api/setting/config"
@@ -17,6 +18,28 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
+
+func TestGeminiNanoBanana3BuiltinBilling(t *testing.T) {
+	const modelName = "gemini-nano-banana-3"
+	require.Equal(t, billing_setting.BillingModeTieredExpr, billing_setting.GetBillingMode(modelName))
+	expression, ok := billing_setting.GetBillingExpr(modelName)
+	require.True(t, ok)
+	usage := relayconvert.UsageFromGeminiMetadata(&dto.GeminiUsageMetadata{
+		PromptTokenCount:     1000,
+		CandidatesTokenCount: 11440,
+		ThoughtsTokenCount:   20,
+		CandidatesTokensDetails: []dto.GeminiPromptTokensDetails{
+			{Modality: "TEXT", TokenCount: 100},
+			{Modality: "IMAGE", TokenCount: 11340},
+		},
+	}, 0)
+	params := service.BuildTieredTokenParams(usage, false, billingexpr.UsedVars(expression))
+	result, err := billingexpr.ComputeTieredQuota(&billingexpr.BillingSnapshot{
+		ExprString: expression, ExprHash: billingexpr.ExprHashString(expression), GroupRatio: 1, QuotaPerUnit: 500000,
+	}, params)
+	require.NoError(t, err)
+	assert.Equal(t, 171300, result.ActualQuotaAfterGroup)
+}
 
 func TestGPT6AstraBuiltinBilling(t *testing.T) {
 	settings := config.GlobalConfig.Get("billing_setting").(*billing_setting.BillingSetting)
