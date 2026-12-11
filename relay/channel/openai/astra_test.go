@@ -15,9 +15,12 @@ import (
 )
 
 func TestGPT6RequiredReasoningResponsesAliases(t *testing.T) {
-	for _, base := range []string{"gpt-6-astra", "gpt-6.2-astra", "gpt-6.2-sol"} {
+	for _, base := range []string{"gpt-6-astra", "gpt-6.2-astra", "gpt-6.2-sol", "gpt-6.3-astra"} {
 		var variants []string
 		for _, mode := range []string{"", "standard", "pro"} {
+			if base == "gpt-6.3-astra" && mode == "pro" {
+				continue
+			}
 			for _, effort := range []string{"", "low", "medium", "high", "xhigh", "max"} {
 				name := base
 				if mode != "" {
@@ -95,6 +98,12 @@ func TestAstraPreservesMaxThroughChatBridge(t *testing.T) {
 }
 
 func TestAstraRejectsUnsupportedControls(t *testing.T) {
+	for _, name := range []string{"gpt-6.3-astra-pro", "gpt-6.3-astra-pro-max"} {
+		assert.Equal(t, name, reasoning.BaseModelName(name))
+	}
+	pro := dto.OpenAIResponsesRequest{Model: "gpt-6.3-astra", Reasoning: &dto.Reasoning{Mode: []byte(`"pro"`)}}
+	_, proErr := (&Adaptor{}).ConvertOpenAIResponsesRequest(nil, nil, pro)
+	require.ErrorContains(t, proErr, "must be standard")
 	for _, effort := range []string{"none", "minimal", "ultra"} {
 		t.Run(effort, func(t *testing.T) {
 			req := dto.OpenAIResponsesRequest{Model: "gpt-6-astra", Reasoning: &dto.Reasoning{Effort: effort}}

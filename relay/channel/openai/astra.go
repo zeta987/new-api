@@ -20,7 +20,11 @@ func validateRequiredReasoning(model string, config *dto.Reasoning) error {
 		return nil
 	}
 	var mode string
-	if err := common.Unmarshal(config.Mode, &mode); err != nil || mode != "standard" && mode != "pro" {
+	err := common.Unmarshal(config.Mode, &mode)
+	if base, _ := reasoning.OpenAIReasoningBaseModel(model); base == "gpt-6.3-astra" && (err != nil || mode != "standard") {
+		return fmt.Errorf("%s reasoning mode must be standard", model)
+	}
+	if err != nil || mode != "standard" && mode != "pro" {
 		return fmt.Errorf("%s reasoning mode must be standard or pro", model)
 	}
 	return nil

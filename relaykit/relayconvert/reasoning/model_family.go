@@ -60,6 +60,9 @@ func OpenAIReasoningModelNames(name string) []string {
 		prefix := base
 		if mode != "" {
 			prefix += "-" + mode
+			if _, _, _, ok := ParseOpenAIReasoningModelSuffix(prefix); !ok {
+				continue
+			}
 			names = append(names, prefix)
 		}
 		for _, suffix := range OpenAIEffortSuffixes {

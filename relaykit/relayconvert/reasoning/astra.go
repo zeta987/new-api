@@ -13,7 +13,7 @@ func ParseGPT6AstraReasoningModelSuffix(model string) (string, string, string, b
 }
 
 func splitGPT6RequiredReasoningModel(model string) (base, suffix string, known bool) {
-	for _, candidate := range [...]string{GPT6Astra, "gpt-6.2-astra", "gpt-6.2-sol"} {
+	for _, candidate := range [...]string{GPT6Astra, "gpt-6.2-astra", "gpt-6.2-sol", "gpt-6.3-astra"} {
 		if model == candidate {
 			return candidate, "", true
 		}
@@ -25,7 +25,7 @@ func splitGPT6RequiredReasoningModel(model string) (base, suffix string, known b
 }
 
 // ParseGPT6RequiredReasoningModelSuffix recognizes mode and effort aliases for
-// GPT-6 Astra and GPT-6.2 models, which require reasoning.
+// models that require reasoning.
 func ParseGPT6RequiredReasoningModelSuffix(model string) (string, string, string, bool) {
 	base, suffix, known := splitGPT6RequiredReasoningModel(model)
 	if !known || suffix == "" {
@@ -33,7 +33,7 @@ func ParseGPT6RequiredReasoningModelSuffix(model string) (string, string, string
 	}
 	parts := strings.Split(suffix, "-")
 	mode, effort := "", ""
-	if parts[0] == "standard" || parts[0] == "pro" {
+	if parts[0] == "standard" || (parts[0] == "pro" && base != "gpt-6.3-astra") {
 		mode = parts[0]
 		parts = parts[1:]
 	}

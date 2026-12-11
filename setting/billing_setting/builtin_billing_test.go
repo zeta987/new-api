@@ -185,6 +185,8 @@ func TestNewOfficialModelsBuiltinBilling(t *testing.T) {
 		claude       bool
 		wantQuota    int
 	}{
+		{"6.3 Astra at context boundary", "gpt-6.3-astra", "gpt-6.3-astra-standard-max", shortContext, false, 418000},
+		{"6.3 Astra above context boundary", "gpt-6.3-astra", "gpt-6.3-astra-*", longContext, false, 826008},
 		{"6.2 Astra at context boundary", "gpt-6.2-astra", "gpt-6.2-astra-pro-max", shortContext, false, 418000},
 		{"6.2 Astra above context boundary", "gpt-6.2-astra", "gpt-6.2-astra-*", longContext, false, 826008},
 		{"6.2 Sol at context boundary", "gpt-6.2-sol", "gpt-6.2-sol-standard-low", shortContext, false, 104500},
