@@ -318,7 +318,7 @@ func supportsGeminiToolCombination(model string) bool {
 			return true
 		}
 	}
-	return false
+	return model == "gemini-helium"
 }
 
 // The hook sees tools inserted by parameter overrides. Raw JSON avoids dropping

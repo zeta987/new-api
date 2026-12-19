@@ -30,7 +30,7 @@ func TestGeminiNanoBanana3ThinkingLevels(t *testing.T) {
 	}
 }
 
-func TestGemini4ThinkingLevels(t *testing.T) {
+func TestGeminiThinkingLevels(t *testing.T) {
 	for _, tc := range []struct {
 		family        string
 		levels        []string
@@ -40,6 +40,7 @@ func TestGemini4ThinkingLevels(t *testing.T) {
 		{"gemini-4-carbon", []string{"low", "medium", "high"}, EffortMedium},
 		{"gemini-4-hydrogen", []string{"low", "medium", "high", "xhigh"}, EffortHigh},
 		{"gemini-4-neon", []string{"low", "medium", "high", "xhigh"}, EffortHigh},
+		{"gemini-helium", []string{"minimal", "low", "medium", "high", "xhigh"}, EffortHigh},
 	} {
 		family := tc.family
 		for _, level := range tc.levels {
@@ -116,6 +117,8 @@ func TestGemini4ThinkingLevels(t *testing.T) {
 		{model: "gemini-4-hydrogen", intent: Intent{Effort: EffortMax}, wantLevel: "xhigh", wantAdjust: true},
 		{model: "gemini-4-hydrogen", intent: Intent{Mode: ModeDisabled, Effort: EffortNone}, wantLevel: "low", wantAdjust: true},
 		{model: "gemini-4-carbon", intent: Intent{Effort: EffortXHigh}, wantLevel: "high", wantAdjust: true},
+		{model: "gemini-helium", intent: Intent{Effort: EffortMax}, wantLevel: "xhigh", wantAdjust: true},
+		{model: "gemini-helium", intent: Intent{Mode: ModeDisabled, Effort: EffortNone}, wantLevel: "minimal", wantAdjust: true},
 	} {
 		t.Run(tc.model+"/"+tc.wantLevel, func(t *testing.T) {
 			base, intent := tc.model, tc.intent
@@ -141,7 +144,7 @@ func TestGemini4ThinkingLevels(t *testing.T) {
 	require.NoError(t, err)
 	assert.Nil(t, rendered.Config, "no client effort leaves the upstream default (high) in place")
 
-	for _, model := range []string{"gemini-4-future"} {
+	for _, model := range []string{"gemini-4-future", "gemini-helium-preview"} {
 		rendered, err := RenderGemini(model, Intent{Effort: EffortMedium}, nil, 0)
 		require.NoError(t, err)
 		assert.Nil(t, rendered.Config)

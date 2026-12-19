@@ -44,6 +44,7 @@ var effortSuffixVocabulary = map[string][]string{
 	"gemini-4-carbon":        geminiCoreEffortLevels,
 	"gemini-4-hydrogen":      geminiXHighEffortLevels,
 	"gemini-4-neon":          geminiXHighEffortLevels,
+	"gemini-helium":          {"minimal", "low", "medium", "high", "xhigh"},
 
 	// GLM publishes the 5.3 line and 5.4; 5.2 is deliberately absent.
 	"glm-5.3":        glmEffortLevels,

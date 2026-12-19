@@ -87,6 +87,10 @@ func TestEffortSuffixModelNames(t *testing.T) {
 			want: []string{"gemini-4-hydrogen", "gemini-4-hydrogen-low", "gemini-4-hydrogen-medium", "gemini-4-hydrogen-high", "gemini-4-hydrogen-xhigh"},
 		},
 		{
+			base: "gemini-helium",
+			want: []string{"gemini-helium", "gemini-helium-minimal", "gemini-helium-low", "gemini-helium-medium", "gemini-helium-high", "gemini-helium-xhigh"},
+		},
+		{
 			base: "gemini-3.1-pro-preview",
 			want: []string{"gemini-3.1-pro-preview", "gemini-3.1-pro-preview-low", "gemini-3.1-pro-preview-medium", "gemini-3.1-pro-preview-high"},
 		},

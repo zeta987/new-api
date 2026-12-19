@@ -42,6 +42,7 @@ var ModelList = append([]string{
 	reasoning.EffortSuffixModelNames("gemini-4-carbon"),
 	reasoning.EffortSuffixModelNames("gemini-4-hydrogen"),
 	reasoning.EffortSuffixModelNames("gemini-4-neon"),
+	reasoning.EffortSuffixModelNames("gemini-helium"),
 )...)
 
 var SafetySettingList = []string{

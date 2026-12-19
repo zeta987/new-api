@@ -27,6 +27,7 @@ func TestGeminiToolCombinationPostOverride(t *testing.T) {
 		{"gemini-3.8-flash", "AUTO"}, {"gemini-3.8-flash", "NONE"}, {"gemini-3.8-flash", "ANY"},
 		{"gemini-3.8-flash", "VALIDATED"}, {"gemini-3.8-flash", ""},
 		{"gemini-4-carbon", "AUTO"}, {"gemini-4-argon", ""},
+		{"gemini-helium", "AUTO"},
 	} {
 		mode := test.mode
 		t.Run(test.model+"/"+mode, func(t *testing.T) {
@@ -303,6 +304,7 @@ func TestGeminiToolContextBoundsAndExpiry(t *testing.T) {
 func TestGeminiToolCombinationUnchangedRoutes(t *testing.T) {
 	for _, item := range []struct{ model, tools string }{
 		{"gemini-2.5-flash", `[{"functionDeclarations":[{"name":"lookup"}]},{"codeExecution":{}}]`},
+		{"gemini-helium-preview", `[{"functionDeclarations":[{"name":"lookup"}]},{"codeExecution":{}}]`},
 		{"gemini-3.8-flash", `[{"functionDeclarations":[{"name":"lookup"}]}]`},
 		{"gemini-3.8-flash", `[{"codeExecution":{}}]`},
 		{"gemini-3.8-flash", `[]`},
