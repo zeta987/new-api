@@ -185,6 +185,12 @@ func TestConvertClaudeRequestForwardsThinkingBlockBinding(t *testing.T) {
 			wantThinking: `{"type":"between_tools"}`,
 		},
 		{
+			name:         "Sonnet 5.6 none suffix keeps adaptive block_binding",
+			model:        "claude-sonnet-5-6-none",
+			thinking:     `{"type":"adaptive","block_binding":{"prefix_mismatch_behavior":"drop_block"}}`,
+			wantThinking: `{"type":"adaptive","block_binding":{"prefix_mismatch_behavior":"drop_block"}}`,
+		},
+		{
 			name:         "request without block_binding gets none",
 			model:        "claude-opus-5-5-high",
 			thinking:     `{"type":"adaptive"}`,

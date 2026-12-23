@@ -7,6 +7,7 @@ import (
 	"github.com/QuantumNous/new-api/relaykit/dto"
 	"github.com/QuantumNous/new-api/relaykit/relayconvert"
 	"github.com/QuantumNous/new-api/relaykit/relayconvert/convmeta"
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"github.com/tidwall/gjson"
 )
@@ -210,26 +211,44 @@ func TestOpenAIChatRequestToClaudeMessagesEnablesSonnet5EffortSuffix(t *testing.
 	require.Nil(t, claudeReq.TopK)
 }
 
-func TestOpenAIChatRequestToClaudeOpus55UsesAdaptiveEffort(t *testing.T) {
-	for _, tc := range []struct{ model, wantEffort string }{
-		{"claude-opus-5-5", ""},
-		{"claude-opus-5-5-low", "low"},
-		{"claude-opus-5-5-max", "max"},
-	} {
-		t.Run(tc.model, func(t *testing.T) {
-			req := dto.GeneralOpenAIRequest{
-				Model:    tc.model,
-				Messages: []dto.Message{{Role: "user", Content: "hello"}},
-			}
-			claudeReq, err := relayconvert.OpenAIChatRequestToClaudeMessages(context.Background(), adaptiveThinkingTestMeta(), req)
-			require.NoError(t, err)
-			require.Equal(t, "claude-opus-5-5", claudeReq.Model)
-			if tc.wantEffort != "" {
+func TestOpenAIChatRequestToClaudeAlwaysAdaptiveEffort(t *testing.T) {
+	for _, model := range []string{"claude-opus-5-5", "claude-opus-5-6", "claude-sonnet-5-6"} {
+		for _, tc := range []struct{ suffix, effort, wantEffort string }{
+			{"", "", ""},
+			{"-thinking", "", "medium"},
+			{"", "none", "low"},
+			{"-low", "", "low"},
+			{"-medium", "", "medium"},
+			{"", "high", "high"},
+			{"-xhigh", "", "xhigh"},
+			{"-max", "", "max"},
+		} {
+			t.Run(model+tc.suffix+"/"+tc.effort, func(t *testing.T) {
+				meta := adaptiveThinkingTestMeta()
+				temperature := 0.7
+				req := dto.GeneralOpenAIRequest{
+					Model:           model + tc.suffix,
+					ReasoningEffort: tc.effort,
+					Temperature:     &temperature,
+					Messages:        []dto.Message{{Role: "user", Content: "hello"}},
+				}
+				claudeReq, err := relayconvert.OpenAIChatRequestToClaudeMessages(context.Background(), meta, req)
+				require.NoError(t, err)
+				assert.Equal(t, model, claudeReq.Model)
+				assert.Nil(t, claudeReq.Temperature)
+				if tc.wantEffort == "" {
+					assert.Nil(t, claudeReq.Thinking)
+					assert.Empty(t, claudeReq.OutputConfig)
+					assert.Equal(t, "medium", meta.GetReasoningEffort())
+					return
+				}
 				require.NotNil(t, claudeReq.Thinking)
-				require.Equal(t, "adaptive", claudeReq.Thinking.Type)
-				require.Equal(t, tc.wantEffort, gjson.GetBytes(claudeReq.OutputConfig, "effort").String())
-			}
-		})
+				assert.Equal(t, "adaptive", claudeReq.Thinking.Type)
+				assert.Nil(t, claudeReq.Thinking.BudgetTokens)
+				assert.Equal(t, tc.wantEffort, gjson.GetBytes(claudeReq.OutputConfig, "effort").String())
+				assert.Equal(t, tc.wantEffort, meta.GetReasoningEffort())
+			})
+		}
 	}
 }
 

@@ -47,6 +47,8 @@ func TestExpandEffortSuffixFamilies(t *testing.T) {
 		{base: "claude-opus-5", want: []string{"claude-opus-5", "claude-opus-5-low", "claude-opus-5-medium", "claude-opus-5-high", "claude-opus-5-xhigh", "claude-opus-5-max"}},
 		{base: "claude-opus-5-5", want: []string{"claude-opus-5-5", "claude-opus-5-5-low", "claude-opus-5-5-medium", "claude-opus-5-5-high", "claude-opus-5-5-xhigh", "claude-opus-5-5-max"}},
 		{base: "claude-sonnet-5-5", want: []string{"claude-sonnet-5-5", "claude-sonnet-5-5-low", "claude-sonnet-5-5-medium", "claude-sonnet-5-5-high", "claude-sonnet-5-5-xhigh", "claude-sonnet-5-5-max"}},
+		{base: "claude-opus-5-6", want: []string{"claude-opus-5-6", "claude-opus-5-6-low", "claude-opus-5-6-medium", "claude-opus-5-6-high", "claude-opus-5-6-xhigh", "claude-opus-5-6-max"}},
+		{base: "claude-sonnet-5-6", want: []string{"claude-sonnet-5-6", "claude-sonnet-5-6-low", "claude-sonnet-5-6-medium", "claude-sonnet-5-6-high", "claude-sonnet-5-6-xhigh", "claude-sonnet-5-6-max"}},
 		{base: "gemini-3.8-flash", want: []string{"gemini-3.8-flash", "gemini-3.8-flash-low", "gemini-3.8-flash-medium", "gemini-3.8-flash-high"}},
 		{base: "gemini-4-argon", want: []string{"gemini-4-argon", "gemini-4-argon-low", "gemini-4-argon-medium", "gemini-4-argon-high"}},
 		{base: "gemini-4-argon-preview", want: []string{"gemini-4-argon-preview"}},
@@ -128,6 +130,7 @@ func TestExpandedVariantsFoldBackToTheirBase(t *testing.T) {
 
 	for _, base := range []string{
 		"claude-fable-5", "claude-fable-5-1", "claude-opus-5", "claude-opus-5-5", "claude-sonnet-5",
+		"claude-opus-5-6", "claude-sonnet-5-6",
 		"gemini-3.5-flash", "gemini-3.8-flash", "gemini-3.1-pro-preview", "gemini-4-argon",
 		"deepseek-flash", "deepseek-v4-pro", "kimi-k3", "kimi-k3.1-pro", "kimi-k3.1-pro-highspeed", "grok-4.0", "grok-4.5", "grok-4.6", "grok-4.7", "x-ai/grok-4.7",
 	} {
