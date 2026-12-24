@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/QuantumNous/new-api/common"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"gorm.io/driver/postgres"
@@ -276,8 +277,11 @@ func TestPostgresUniquenessMigrationsBoundLockWait(t *testing.T) {
 				clause.Table{Name: schemaName},
 			).Error)
 			err := test.migrate(migrationTx)
-			require.Error(t, err)
-			require.Contains(t, err.Error(), "SQLSTATE 55P03")
+			var pgErr *pgconn.PgError
+			require.ErrorAs(t, err, &pgErr)
+			require.Equal(t, "55P03", pgErr.Code)
+			assert.ErrorIs(t, err, databaseErrorMessage)
+			assert.NotContains(t, err.Error(), pgErr.Code)
 			require.NoError(t, migrationTx.Rollback().Error)
 			require.NoError(t, lockHolder.Rollback().Error)
 		})
@@ -348,8 +352,11 @@ func TestMigratePrefillGroupUniquenessContractWaitsForLockAndReplacesLegacy(t *t
 		clause.Table{Name: schemaName},
 	).Error)
 	migrationErr := migratePrefillGroupUniqueness(migrationTx)
-	require.Error(t, migrationErr)
-	require.Contains(t, migrationErr.Error(), "SQLSTATE 55P03")
+	var pgErr *pgconn.PgError
+	require.ErrorAs(t, migrationErr, &pgErr)
+	require.Equal(t, "55P03", pgErr.Code)
+	assert.ErrorIs(t, migrationErr, databaseErrorMessage)
+	assert.NotContains(t, migrationErr.Error(), pgErr.Code)
 	require.NoError(t, migrationTx.Rollback().Error)
 
 	blockedStateTx := db.Begin()
@@ -544,10 +551,13 @@ func TestChooseDBPostgreSQLRetainsErrorTranslation(t *testing.T) {
 		clause.Column{Name: "key"},
 	).Error)
 	tableDB = tableDB.Session(&gorm.Session{Logger: logger.Default.LogMode(logger.Silent)})
-	tableDB.Config.TranslateError = true
 	require.NoError(t, tableDB.Create(&postgresNamedUniqueMigration{Key: "duplicate"}).Error)
 	err := tableDB.Create(&postgresNamedUniqueMigration{Key: "duplicate"}).Error
-	assert.ErrorIs(t, err, gorm.ErrDuplicatedKey)
+	require.EqualError(t, err, databaseErrorMessage.Error())
+	var pgErr *pgconn.PgError
+	require.ErrorAs(t, err, &pgErr)
+	assert.Equal(t, "23505", pgErr.Code)
+	assert.Equal(t, postgresNamedUniqueMigrationConstraint, pgErr.ConstraintName)
 }
 
 func TestChooseDBPostgreSQLRetainsIdentifierLengthConfiguration(t *testing.T) {

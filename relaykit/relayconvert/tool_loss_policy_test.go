@@ -111,7 +111,7 @@ func TestGeminiPartialFunctionCallPreservesEarlySignatureAndID(t *testing.T) {
 		}},
 	})
 	require.NoError(t, err)
-	require.NotEmpty(t, firstResults)
+	require.Empty(t, firstResults, "an incomplete function call must not emit an empty chat chunk")
 
 	secondResults, err := ConvertStreamResponseChunk(nil, nil, state, &dto.GeminiChatResponse{
 		Candidates: []dto.GeminiChatCandidate{{

@@ -76,7 +76,25 @@ function renderPricingForm(initialValues = defaultValues) {
       <PricingFormFixture onSave={onSave} initialValues={initialValues} />
     </QueryClientProvider>
   )
-  return { user, onSave }
+  async function confirmDeletions(count: number) {
+    const save = screen
+      .getAllByRole('button', { name: /Save model prices/ })
+      .find((button) => !button.closest('form'))
+    if (!save) throw new Error('Page save action not found')
+    await user.click(save)
+    const dialog = await screen.findByRole('alertdialog', {
+      name: 'Confirm price changes',
+    })
+    expect(
+      within(dialog).getAllByRole('row', { name: /Remove saved price/ })
+    ).toHaveLength(count)
+    expect(onSave).not.toHaveBeenCalled()
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Confirm and save' })
+    )
+    await waitFor(() => expect(onSave).toHaveBeenCalledOnce())
+  }
+  return { user, onSave, confirmDeletions }
 }
 
 describe('model pricing deletion', () => {
@@ -98,7 +116,7 @@ describe('model pricing deletion', () => {
   ])(
     'saving after deleting $names excludes every deleted name',
     async ({ names, expected }) => {
-      const { user, onSave } = renderPricingForm()
+      const { user, onSave, confirmDeletions } = renderPricingForm()
       await user.click(screen.getByText('keep-model'))
 
       for (const name of names) {
@@ -107,15 +125,10 @@ describe('model pricing deletion', () => {
         await user.click(
           await screen.findByRole('menuitem', { name: 'Delete' })
         )
-        expect(
-          screen.queryByRole('row', { name: new RegExp(name) })
-        ).not.toBeInTheDocument()
+        expect(within(row).getByText('Pending deletion')).toBeVisible()
       }
 
-      await user.click(
-        screen.getAllByRole('button', { name: 'Save model prices' })[0]
-      )
-      await waitFor(() => expect(onSave).toHaveBeenCalled())
+      await confirmDeletions(names.length)
       expect(JSON.parse(onSave.mock.calls[0][0].ModelPrice)).toEqual(expected)
       expect(screen.getByRole('textbox', { name: 'Model name' })).toHaveValue(
         'keep-model'
@@ -124,15 +137,13 @@ describe('model pricing deletion', () => {
   )
 
   test('deleting every model without opening an editor still allows saving empty pricing', async () => {
-    const { user, onSave } = renderPricingForm()
+    const { user, onSave, confirmDeletions } = renderPricingForm()
     for (const name of ['delete-a', 'delete-b', 'delete-c', 'keep-model']) {
       const row = screen.getByRole('row', { name: new RegExp(name) })
       await user.click(within(row).getByRole('button', { name: 'Open menu' }))
       await user.click(await screen.findByRole('menuitem', { name: 'Delete' }))
     }
-    expect(screen.queryByRole('table')).not.toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Save model prices' }))
-    await waitFor(() => expect(onSave).toHaveBeenCalled())
+    await confirmDeletions(4)
     expect(JSON.parse(onSave.mock.calls[0][0].ModelPrice)).toEqual({})
     expect(
       screen.queryByRole('textbox', { name: 'Model name' })
@@ -140,7 +151,7 @@ describe('model pricing deletion', () => {
   })
 
   test('deleting the currently edited model clears all its pricing fields when saved', async () => {
-    const { user, onSave } = renderPricingForm({
+    const { user, onSave, confirmDeletions } = renderPricingForm({
       ...defaultValues,
       ModelPrice: '{}',
       ModelRatio: '{"delete-a":1}',
@@ -156,8 +167,10 @@ describe('model pricing deletion', () => {
     await user.click(screen.getByText('delete-a'))
     await user.click(screen.getByRole('button', { name: 'Open menu' }))
     await user.click(await screen.findByRole('menuitem', { name: 'Delete' }))
-    await user.click(screen.getByRole('button', { name: 'Save model prices' }))
-    await waitFor(() => expect(onSave).toHaveBeenCalled())
+    expect(
+      screen.queryByRole('region', { name: 'Edit model pricing' })
+    ).not.toBeInTheDocument()
+    await confirmDeletions(1)
     for (const [field, value] of Object.entries(onSave.mock.calls[0][0])) {
       if (field !== 'ExposeRatioEnabled') {
         expect(JSON.parse(String(value))).toEqual({})
@@ -166,18 +179,15 @@ describe('model pricing deletion', () => {
   })
 
   test('keyboard activation of Delete does not replace the editor with the deleted model', async () => {
-    const { user, onSave } = renderPricingForm()
+    const { user, onSave, confirmDeletions } = renderPricingForm()
     await user.click(screen.getByText('keep-model'))
     const row = screen.getByRole('row', { name: /delete-a/ })
     await user.click(within(row).getByRole('button', { name: 'Open menu' }))
     await user.keyboard('{ArrowDown}{Enter}')
-    expect(
-      screen.queryByRole('row', { name: /delete-a/ })
-    ).not.toBeInTheDocument()
-    await user.click(
-      screen.getAllByRole('button', { name: 'Save model prices' })[0]
+    expect(screen.getByRole('textbox', { name: 'Model name' })).toHaveValue(
+      'keep-model'
     )
-    await waitFor(() => expect(onSave).toHaveBeenCalled())
+    await confirmDeletions(1)
     expect(JSON.parse(onSave.mock.calls[0][0].ModelPrice)).toEqual({
       'delete-b': 2,
       'delete-c': 3,
