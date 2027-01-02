@@ -255,6 +255,11 @@ func (a *Adaptor) DoResponse(c *gin.Context, resp *http.Response, info *relaycom
 			// headers; the final response header describes only its last round.
 			if info.KimiToolLoop == nil || len(info.KimiToolLoop.Usages) == 0 {
 				applyKimiCacheUsage(parsed, resp.Header)
+				// Settlement prefers the pre-conversion snapshot, which chat
+				// handlers keep separately from the returned usage.
+				if snapshot := info.Generation.Usage; snapshot != nil && snapshot != parsed {
+					applyKimiCacheUsage(snapshot, resp.Header)
+				}
 			}
 		}
 		return usage, apiErr

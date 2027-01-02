@@ -31,6 +31,7 @@ func TestResolveChatRequestHandlingRespectsProtocolPolicy(t *testing.T) {
 		channelType        int
 		upstreamModel      string
 		reasoningState     *dto.ReasoningConversionState
+		routeDisables      bool
 		wantResponses      bool
 		wantRawPassThrough bool
 	}{
@@ -53,6 +54,7 @@ func TestResolveChatRequestHandlingRespectsProtocolPolicy(t *testing.T) {
 		{name: "qwen alias keeps channel pass through", model: "qwen3.8-flash-xhigh", channelType: constant.ChannelTypeOpenAI, channelPass: true, responsesBridge: true, wantRawPassThrough: true},
 		{name: "other channel does not force qwen chat", model: "qwen3.8-max-low", channelType: constant.ChannelTypeAzure, responsesBridge: true, wantResponses: true},
 		{name: "bare qwen uses responses bridge", model: "qwen3.8-max", responsesBridge: true, wantResponses: true},
+		{name: "converting plugin route disables bridge and pass through", model: "gpt-4.1", routeDisables: true, globalPass: true, channelPass: true, responsesBridge: true},
 	}
 
 	for _, testCase := range tests {
@@ -66,9 +68,10 @@ func TestResolveChatRequestHandlingRespectsProtocolPolicy(t *testing.T) {
 				RelayMode:           relayconstant.RelayModeChatCompletions,
 				ReasoningConversion: testCase.reasoningState,
 				ChannelMeta: &relaycommon.ChannelMeta{
-					ChannelType:       testCase.channelType,
-					UpstreamModelName: upstreamModel,
-					ChannelSetting:    dto.ChannelSettings{PassThroughBodyEnabled: testCase.channelPass},
+					RouteDisablesPassThrough: testCase.routeDisables,
+					ChannelType:              testCase.channelType,
+					UpstreamModelName:        upstreamModel,
+					ChannelSetting:           dto.ChannelSettings{PassThroughBodyEnabled: testCase.channelPass},
 				},
 			}
 

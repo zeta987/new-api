@@ -54,36 +54,10 @@ func ResponsesHelper(c *gin.Context, info *relaycommon.RelayInfo) (newAPIError *
 	}
 	defer closer.Close()
 
-	var httpResp *http.Response
-	resp, err := adaptor.DoRequest(c, info, requestBody)
-	if err != nil {
-		return types.NewOpenAIError(err, types.ErrorCodeDoRequestFailed, http.StatusInternalServerError)
+	usageDto, apiErr := doTextRequest(c, info, adaptor, requestBody)
+	if apiErr != nil {
+		return apiErr
 	}
-
-	statusCodeMappingStr := c.GetString("status_code_mapping")
-
-	if resp != nil {
-		httpResp = resp.(*http.Response)
-
-		if httpResp.StatusCode != http.StatusOK {
-			newAPIError = service.RelayErrorHandler(c.Request.Context(), httpResp, false)
-			// reset status code 重置状态码
-			service.ResetStatusCode(newAPIError, statusCodeMappingStr)
-			return newAPIError
-		}
-	}
-
-	usage, newAPIError := adaptor.DoResponse(c, httpResp, info)
-	if newAPIError == nil {
-		newAPIError = WaiveEmptyStreamFailure(c, info)
-	}
-	if newAPIError != nil {
-		// reset status code 重置状态码
-		service.ResetStatusCode(newAPIError, statusCodeMappingStr)
-		return newAPIError
-	}
-
-	usageDto := usage.(*dto.Usage)
 	if info.RelayMode == relayconstant.RelayModeResponsesCompact {
 		originModelName := info.OriginModelName
 		originPriceData := info.PriceData
@@ -113,7 +87,7 @@ func shouldUseRawResponsesPassThrough(info *relaycommon.RelayInfo, passThroughGl
 		return passThroughGlobal
 	}
 	configured := passThroughGlobal || info.ChannelSetting.PassThroughBodyEnabled
-	if !configured {
+	if !configured || info.RouteDisablesPassThrough {
 		return false
 	}
 	if info.ChannelType != constant.ChannelTypeZhipu_v4 || info.RelayMode != relayconstant.RelayModeResponses {
@@ -123,8 +97,8 @@ func shouldUseRawResponsesPassThrough(info *relaycommon.RelayInfo, passThroughGl
 	return !isGLMAlias
 }
 
-// ConsumeResponsesQuota applies the same settlement dispatch to HTTP and
-// WebSocket Responses usage. Compact requests keep their separate repricing.
+// ConsumeResponsesQuota 为 HTTP 和 WebSocket 的 Responses 请求选择相同的计价方式。
+// Compact 单独重新定价。无输出失败仍要传递原始用量，由 service.settleUsageQuota 结算。
 func ConsumeResponsesQuota(c *gin.Context, info *relaycommon.RelayInfo, usage *dto.Usage) {
 	if strings.HasPrefix(info.OriginModelName, "gpt-4o-audio") {
 		service.PostAudioConsumeQuota(c, info, usage, nil)

@@ -220,19 +220,19 @@ func TestGetOpenAIChatCapabilitiesGPT6Family(t *testing.T) {
 		effort string
 		want   OpenAIChatCapabilities
 	}{
-		{model: "gpt-6-astra", effort: "none", want: OpenAIChatCapabilities{UseMaxCompletionTokens: true, UseDeveloperRole: true}},
-		{model: "gpt-6-sol", want: OpenAIChatCapabilities{UseMaxCompletionTokens: true, UseDeveloperRole: true, SupportsTemperature: true, SupportsTopP: true, SupportsLogProbs: true}},
-		{model: "gpt-6-sol", effort: "none", want: OpenAIChatCapabilities{UseMaxCompletionTokens: true, UseDeveloperRole: true, SupportsTemperature: true, SupportsTopP: true, SupportsLogProbs: true}},
-		{model: "gpt-6-sol", effort: "low", want: OpenAIChatCapabilities{UseMaxCompletionTokens: true, UseDeveloperRole: true}},
-		{model: "gpt-6-luna", want: OpenAIChatCapabilities{UseMaxCompletionTokens: true, UseDeveloperRole: true, SupportsTemperature: true, SupportsTopP: true, SupportsLogProbs: true}},
-		{model: "gpt-6-luna", effort: "none", want: OpenAIChatCapabilities{UseMaxCompletionTokens: true, UseDeveloperRole: true, SupportsTemperature: true, SupportsTopP: true, SupportsLogProbs: true}},
-		{model: "gpt-6-sol-2026-09-23", effort: "none", want: OpenAIChatCapabilities{UseMaxCompletionTokens: true, UseDeveloperRole: true, SupportsTemperature: true, SupportsTopP: true, SupportsLogProbs: true}},
-		{model: "gpt-6.1-terra", want: OpenAIChatCapabilities{UseMaxCompletionTokens: true, UseDeveloperRole: true}},
-		{model: "gpt-6.1-terra", effort: "none", want: OpenAIChatCapabilities{UseMaxCompletionTokens: true, UseDeveloperRole: true, SupportsTemperature: true, SupportsTopP: true, SupportsLogProbs: true}},
-		{model: "gpt-6.1-terra", effort: "medium", want: OpenAIChatCapabilities{UseMaxCompletionTokens: true, UseDeveloperRole: true}},
-		{model: "gpt-6.1-sol", want: OpenAIChatCapabilities{UseMaxCompletionTokens: true, UseDeveloperRole: true}},
-		{model: "gpt-6.1-sol", effort: "none", want: OpenAIChatCapabilities{UseMaxCompletionTokens: true, UseDeveloperRole: true}},
-		{model: "gpt-6.1-sol-2026-11-03", effort: "none", want: OpenAIChatCapabilities{UseMaxCompletionTokens: true, UseDeveloperRole: true}},
+		{model: "gpt-6-astra", effort: "none", want: OpenAIChatCapabilities{UseMaxCompletionTokens: true, UseDeveloperRole: true, SupportsPromptCacheBreakpoints: true}},
+		{model: "gpt-6-sol", want: OpenAIChatCapabilities{UseMaxCompletionTokens: true, UseDeveloperRole: true, SupportsPromptCacheBreakpoints: true, SupportsTemperature: true, SupportsTopP: true, SupportsLogProbs: true}},
+		{model: "gpt-6-sol", effort: "none", want: OpenAIChatCapabilities{UseMaxCompletionTokens: true, UseDeveloperRole: true, SupportsPromptCacheBreakpoints: true, SupportsTemperature: true, SupportsTopP: true, SupportsLogProbs: true}},
+		{model: "gpt-6-sol", effort: "low", want: OpenAIChatCapabilities{UseMaxCompletionTokens: true, UseDeveloperRole: true, SupportsPromptCacheBreakpoints: true}},
+		{model: "gpt-6-luna", want: OpenAIChatCapabilities{UseMaxCompletionTokens: true, UseDeveloperRole: true, SupportsPromptCacheBreakpoints: true, SupportsTemperature: true, SupportsTopP: true, SupportsLogProbs: true}},
+		{model: "gpt-6-luna", effort: "none", want: OpenAIChatCapabilities{UseMaxCompletionTokens: true, UseDeveloperRole: true, SupportsPromptCacheBreakpoints: true, SupportsTemperature: true, SupportsTopP: true, SupportsLogProbs: true}},
+		{model: "gpt-6-sol-2026-09-23", effort: "none", want: OpenAIChatCapabilities{UseMaxCompletionTokens: true, UseDeveloperRole: true, SupportsPromptCacheBreakpoints: true, SupportsTemperature: true, SupportsTopP: true, SupportsLogProbs: true}},
+		{model: "gpt-6.1-terra", want: OpenAIChatCapabilities{UseMaxCompletionTokens: true, UseDeveloperRole: true, SupportsPromptCacheBreakpoints: true}},
+		{model: "gpt-6.1-terra", effort: "none", want: OpenAIChatCapabilities{UseMaxCompletionTokens: true, UseDeveloperRole: true, SupportsPromptCacheBreakpoints: true, SupportsTemperature: true, SupportsTopP: true, SupportsLogProbs: true}},
+		{model: "gpt-6.1-terra", effort: "medium", want: OpenAIChatCapabilities{UseMaxCompletionTokens: true, UseDeveloperRole: true, SupportsPromptCacheBreakpoints: true}},
+		{model: "gpt-6.1-sol", want: OpenAIChatCapabilities{UseMaxCompletionTokens: true, UseDeveloperRole: true, SupportsPromptCacheBreakpoints: true}},
+		{model: "gpt-6.1-sol", effort: "none", want: OpenAIChatCapabilities{UseMaxCompletionTokens: true, UseDeveloperRole: true, SupportsPromptCacheBreakpoints: true}},
+		{model: "gpt-6.1-sol-2026-11-03", effort: "none", want: OpenAIChatCapabilities{UseMaxCompletionTokens: true, UseDeveloperRole: true, SupportsPromptCacheBreakpoints: true}},
 		{model: "gpt-6-luna-pro", effort: "none", want: OpenAIChatCapabilities{SupportsTemperature: true, SupportsTopP: true, SupportsLogProbs: true}},
 	}
 

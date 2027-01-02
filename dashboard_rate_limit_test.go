@@ -44,7 +44,7 @@ func TestDashboardAssetsPreservePageRateLimitBudget(t *testing.T) {
 		engine.ServeHTTP(response, request)
 		if path == "/index.html" {
 			assert.Equal(t, http.StatusMovedPermanently, response.Code, path)
-			assert.Equal(t, "max-age=604800", response.Header().Get("Cache-Control"), path)
+			assert.Equal(t, "no-store", response.Header().Get("Cache-Control"), path)
 		} else {
 			assert.Equal(t, http.StatusOK, response.Code, path)
 		}

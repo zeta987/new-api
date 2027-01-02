@@ -75,29 +75,48 @@ func TestKimiCacheUsageChatAndSSE(t *testing.T) {
 	channelconstant.StreamingTimeout = 30
 	t.Cleanup(func() { channelconstant.StreamingTimeout = originalTimeout })
 	for _, stream := range []bool{false, true} {
-		t.Run(fmt.Sprint(stream), func(t *testing.T) {
-			c, _ := newKimiTestContext(t, nil)
-			info := newKimiRelayInfo("", stream)
-			info.UpstreamModelName = "kimi-k3.1-pro"
-			body := `{"id":"chatcmpl-test","object":"chat.completion","model":"kimi-k3.1-pro","choices":[{"index":0,"message":{"role":"assistant","content":"ok"},"finish_reason":"stop"}],"usage":{"prompt_tokens":1000,"completion_tokens":100,"total_tokens":1100,"prompt_tokens_details":{"cached_tokens":200,"cache_write_tokens":100}}}`
-			contentType := "application/json"
-			if stream {
-				body = `data: {"id":"chatcmpl-test","model":"kimi-k3.1-pro","choices":[{"index":0,"delta":{"content":"ok"},"finish_reason":"stop"}]}` + "\n\ndata: " + `{"id":"chatcmpl-test","choices":[],"usage":{"prompt_tokens":1000,"completion_tokens":100,"total_tokens":1100,"prompt_tokens_details":{"cached_tokens":200,"cache_write_tokens":100}}}` + "\n\ndata: [DONE]\n\n"
-				contentType = "text/event-stream"
-			}
-			response := &http.Response{StatusCode: http.StatusOK, Header: make(http.Header), Body: io.NopCloser(strings.NewReader(body))}
-			response.Header.Set("Content-Type", contentType)
-			response.Header.Set("Msh-Usage-Cache-Write-Tokens-5m", "50")
-			response.Header.Set("Msh-Usage-Cache-Write-Tokens-1h", "50")
-			result, apiErr := (&Adaptor{}).DoResponse(c, response, info)
-			require.Nil(t, apiErr)
-			usage, ok := result.(*dto.Usage)
-			require.True(t, ok)
-			assert.Equal(t, dto.BillingUsageSemanticOpenAI, usage.UsageSemantic)
-			assert.Equal(t, 1000, usage.PromptTokens)
-			assert.Equal(t, 50, usage.ClaudeCacheCreation5mTokens)
-			assert.Equal(t, 50, usage.ClaudeCacheCreation1hTokens)
-		})
+		for _, sidecar := range []bool{false, true} {
+			t.Run(fmt.Sprint(stream, sidecar), func(t *testing.T) {
+				c, _ := newKimiTestContext(t, nil)
+				info := newKimiRelayInfo("", stream)
+				info.UpstreamModelName = "kimi-k3.1-pro"
+				body := `{"id":"chatcmpl-test","object":"chat.completion","model":"kimi-k3.1-pro","choices":[{"index":0,"message":{"role":"assistant","content":"ok"},"finish_reason":"stop"}],"usage":{"prompt_tokens":1000,"completion_tokens":100,"total_tokens":1100,"prompt_tokens_details":{"cached_tokens":200,"cache_write_tokens":100}}}`
+				if sidecar {
+					// A gateway upstream can attach its own billing snapshot.
+					body = strings.Replace(body, `"usage":{`, `"usage":{"billing_usage":{"semantic":"openai","openai_usage":{"prompt_tokens":1000,"completion_tokens":100,"prompt_tokens_details":{"cached_tokens":200,"cache_write_tokens":100}}},`, 1)
+				}
+				contentType := "application/json"
+				if stream {
+					body = `data: {"id":"chatcmpl-test","model":"kimi-k3.1-pro","choices":[{"index":0,"delta":{"content":"ok"},"finish_reason":"stop"}]}` + "\n\ndata: " + `{"id":"chatcmpl-test","choices":[],"usage":{"prompt_tokens":1000,"completion_tokens":100,"total_tokens":1100,"prompt_tokens_details":{"cached_tokens":200,"cache_write_tokens":100}}}` + "\n\ndata: [DONE]\n\n"
+					if sidecar {
+						body = strings.Replace(body, `"usage":{`, `"usage":{"billing_usage":{"semantic":"openai","openai_usage":{"prompt_tokens":1000,"completion_tokens":100,"prompt_tokens_details":{"cached_tokens":200,"cache_write_tokens":100}}},`, 1)
+					}
+					contentType = "text/event-stream"
+				}
+				response := &http.Response{StatusCode: http.StatusOK, Header: make(http.Header), Body: io.NopCloser(strings.NewReader(body))}
+				response.Header.Set("Content-Type", contentType)
+				response.Header.Set("Msh-Usage-Cache-Write-Tokens-5m", "50")
+				response.Header.Set("Msh-Usage-Cache-Write-Tokens-1h", "50")
+				result, apiErr := (&Adaptor{}).DoResponse(c, response, info)
+				require.Nil(t, apiErr)
+				usage, ok := result.(*dto.Usage)
+				require.True(t, ok)
+				assert.Equal(t, dto.BillingUsageSemanticOpenAI, usage.UsageSemantic)
+				assert.Equal(t, 1000, usage.PromptTokens)
+				assert.Equal(t, 50, usage.ClaudeCacheCreation5mTokens)
+				assert.Equal(t, 50, usage.ClaudeCacheCreation1hTokens)
+				// Settlement prefers the pre-conversion snapshot.
+				settled := info.Generation.Usage
+				require.NotNil(t, settled)
+				if sidecar {
+					canonical, ok := settled.BillingUsage.CanonicalUsage()
+					require.True(t, ok)
+					settled = canonical
+				}
+				assert.Equal(t, 50, settled.ClaudeCacheCreation5mTokens)
+				assert.Equal(t, 50, settled.ClaudeCacheCreation1hTokens)
+			})
+		}
 	}
 }
 

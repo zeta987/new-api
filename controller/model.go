@@ -286,11 +286,11 @@ func requestModelListPolicy(c *gin.Context) modelListPolicy {
 	}
 }
 
-func (p modelListPolicy) allows(name string) bool {
+func (p modelListPolicy) allows(name string, priced bool) bool {
 	if p.limited && !middleware.TokenModelLimitAllows(p.models, name) {
 		return false
 	}
-	return p.acceptUnsetPrice || helper.HasModelBillingConfig(name)
+	return p.acceptUnsetPrice || priced
 }
 
 func ListModels(c *gin.Context, modelType int) {
@@ -310,8 +310,21 @@ func ListModels(c *gin.Context, modelType int) {
 	if len(ownerGroups) > 0 {
 		ownerByModel = getPreferredModelOwners(models, ownerGroups)
 	}
+	var prices map[string]bool
+	if !policy.acceptUnsetPrice {
+		pin, _, _ := service.GetChannelConstraints(c).ResolvedPin()
+		prices, err = model.PricedTaskModels(models, ownerGroups, pin.ChannelId)
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"success": false, "message": "get model pricing failed"})
+			return
+		}
+	}
 	for _, modelName := range reasoning.ExpandOpenAIReasoningModels(models) {
-		if !policy.allows(modelName) {
+		priced, scoped := prices[modelName]
+		if !scoped && !policy.acceptUnsetPrice {
+			priced = helper.HasModelBillingConfig(modelName)
+		}
+		if !policy.allows(modelName, priced) {
 			continue
 		}
 		userModelNames = append(userModelNames, modelName)

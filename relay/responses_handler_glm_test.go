@@ -12,18 +12,20 @@ import (
 
 func TestShouldUseRawResponsesPassThroughForGLMAliases(t *testing.T) {
 	tests := []struct {
-		name        string
-		channelType int
-		model       string
-		globalPass  bool
-		channelPass bool
-		want        bool
+		name          string
+		channelType   int
+		model         string
+		globalPass    bool
+		channelPass   bool
+		routeDisables bool
+		want          bool
 	}{
 		{name: "zhipu alias bypasses global pass through", channelType: constant.ChannelTypeZhipu_v4, model: "glm-5.3-flash-high", globalPass: true},
 		{name: "zhipu alias bypasses channel pass through", channelType: constant.ChannelTypeZhipu_v4, model: "glm-5.3-flash-high", channelPass: true},
 		{name: "zhipu bare model keeps pass through", channelType: constant.ChannelTypeZhipu_v4, model: "glm-5.3-flash", globalPass: true, want: true},
 		{name: "other channel keeps pass through", channelType: constant.ChannelTypeOpenAI, model: "glm-5.3-flash-high", globalPass: true, want: true},
 		{name: "disabled pass through stays disabled", channelType: constant.ChannelTypeZhipu_v4, model: "glm-5.3-flash-high"},
+		{name: "converting plugin route disables pass through", channelType: constant.ChannelTypeOpenAI, model: "gpt-4.1", globalPass: true, channelPass: true, routeDisables: true},
 	}
 
 	for _, testCase := range tests {
@@ -32,8 +34,9 @@ func TestShouldUseRawResponsesPassThroughForGLMAliases(t *testing.T) {
 				OriginModelName: testCase.model,
 				RelayMode:       relayconstant.RelayModeResponses,
 				ChannelMeta: &relaycommon.ChannelMeta{
-					ChannelType:    testCase.channelType,
-					ChannelSetting: dto.ChannelSettings{PassThroughBodyEnabled: testCase.channelPass},
+					RouteDisablesPassThrough: testCase.routeDisables,
+					ChannelType:              testCase.channelType,
+					ChannelSetting:           dto.ChannelSettings{PassThroughBodyEnabled: testCase.channelPass},
 				},
 			}
 
